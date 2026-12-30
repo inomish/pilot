@@ -1,0 +1,20 @@
+glob_matcher: doublestar
+pre-commit:
+  parallel: true
+  jobs:
+    - name: rust
+      glob: ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+      group:
+        jobs:
+          - run: cargo fmt --all --check
+          - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+          - run: cargo test --workspace --all-features
+    - name: yamlfmt
+      glob: "**/*.{yml,yaml}"
+      run: yamlfmt -lint .
+    - name: nixfmt
+      glob: "**/*.nix"
+      run: nixfmt --check {staged_files}
+    - name: taplo
+      glob: "**/*.toml"
+      run: taplo fmt --check {staged_files}
