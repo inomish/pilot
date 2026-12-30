@@ -1,5 +1,7 @@
 mod theme;
 
+use std::path::PathBuf;
+
 use gpui_kit::{
     AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render, Styled,
     Subscription, Window,
@@ -7,7 +9,7 @@ use gpui_kit::{
         Input,
         input::{InputEditorStyle, InputEvent, InputState},
     },
-    div, px, relative,
+    div, img, px, relative,
 };
 
 use crate::backend::{DesktopEntry, get_desktop_entries};
@@ -111,11 +113,14 @@ impl Main {
             self.desktop_entries
                 .iter()
                 .filter(|entry| entry.name.to_lowercase().contains(&query))
-                .map(|entry| self.application_tile(&entry.name)),
+                .map(|entry| self.application_tile(&entry.name, entry.icon.clone())),
         )
     }
 
-    fn application_tile(&self, name: &str) -> impl IntoElement {
-        div().child(name.to_string())
+    fn application_tile(&self, name: &str, icon: PathBuf) -> impl IntoElement {
+        div()
+            .flex()
+            .child(img(icon).size(px(32.)))
+            .child(name.to_string())
     }
 }
