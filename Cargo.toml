@@ -5,8 +5,7 @@ edition = "2024"
 
 [dependencies]
 env_logger = "0.11.13"
-gpui = { git = "https://github.com/zed-industries/gpui", rev = "941d56ef9da5ae21a2b4b3fb03d7d41d0e530c7f" }
-gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "941d56ef9da5ae21a2b4b3fb03d7d41d0e530c7f", features = [
-  "font-kit",
-  "wayland",
+freedesktop-desktop-entry = "0.8.4"
+gpui-kit = { version = "1.2", default-features = false, features = [
+  "gpui-pre",
 ] }

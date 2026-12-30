@@ -1,47 +1,44 @@
-use gpui::{
-    AppContext, Bounds, Context, IntoElement, ParentElement, Render, Size, Styled, Window,
-    WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
+mod backend;
+mod ui;
+
+use gpui_kit::{
+    AppContext, Bounds, Size, TaskExt, WindowBackgroundAppearance, WindowBounds, WindowKind,
+    WindowOptions, application,
     layer_shell::{Anchor, KeyboardInteractivity, LayerShellOptions},
-    point, px, white,
+    point, px,
 };
-use gpui_platform::application;
 
-struct Main;
-
-impl Render for Main {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .text_color(white())
-            .child("Hello, World!")
-    }
-}
+use crate::ui::Main;
 
 fn main() {
     env_logger::init();
     application().run(|cx| {
+        gpui_kit::init(cx);
+        cx.intercept_keystrokes(|ev, _, cx| {
+            if ev.keystroke.key == "escape" {
+                cx.quit();
+            }
+        })
+        .detach();
         cx.open_window(
             WindowOptions {
                 titlebar: None,
                 window_bounds: Some(WindowBounds::Windowed(Bounds {
                     origin: point(px(0.), px(0.)),
-                    size: Size::new(px(500.), px(200.)),
+                    size: Size::new(px(0.), px(0.)),
                 })),
                 app_id: Some("Pilot".to_string()),
                 window_background: WindowBackgroundAppearance::Transparent,
                 kind: WindowKind::LayerShell(LayerShellOptions {
                     namespace: "gpui".to_string(),
-                    anchor: Anchor::empty(),
-                    keyboard_interactivity: KeyboardInteractivity::None,
+                    anchor: Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT,
+                    keyboard_interactivity: KeyboardInteractivity::OnDemand,
                     ..Default::default()
                 }),
                 ..Default::default()
             },
-            |_, cx| cx.new(|_| Main),
+            |window, cx| cx.new(|cx| Main::new(window, cx)),
         )
-        .detach();
+        .detach_and_log_err(cx);
     });
 }
