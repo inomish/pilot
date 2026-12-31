@@ -1,6 +1,6 @@
 mod theme;
 
-use std::path::PathBuf;
+use std::{path::PathBuf, process::Command};
 
 use gpui_kit::{
     App, AppContext, Context, Entity, InteractiveElement, IntoElement, KeystrokeEvent,
@@ -117,19 +117,32 @@ impl Main {
                         cx.notify();
                     }
                 }
-                (_, "up") | (true, "k" | "p") =>
-                {
-                    #[warn(clippy::collapsible_match, reason = "sake of consistency")]
+                (_, "up") | (true, "k" | "p") => {
                     if this.selected_item_id > 0 {
                         this.selected_item_id -= 1;
                         this.scroll_handle.scroll_to_item(this.selected_item_id);
                         cx.notify();
                     }
                 }
+                (_, "enter") => this.launch(this.selected_item_id, cx),
                 _ => {}
             }
         });
         cx.intercept_keystrokes(listener)
+    }
+
+    fn launch(&self, id: usize, cx: &mut Context<Self>) {
+        let entries = self.filtered_entries(cx);
+        let Some((program, args)) = entries.get(id).and_then(|entry| entry.exec.split_first())
+        else {
+            return;
+        };
+        #[expect(
+            clippy::zombie_processes,
+            reason = "it's an app launcher, an zombie process is the intended behavior"
+        )]
+        Command::new(program).args(args).spawn().unwrap();
+        cx.quit();
     }
 
     fn filtered_entries(&self, cx: &App) -> Vec<&DesktopEntry> {
@@ -168,6 +181,7 @@ impl Main {
                             &entry.name,
                             entry.icon.clone(),
                             i == self.selected_item_id,
+                            cx,
                         )
                     }),
             )
@@ -179,6 +193,7 @@ impl Main {
         name: &str,
         icon: PathBuf,
         selected: bool,
+        cx: &Context<Self>,
     ) -> impl IntoElement {
         div()
             .id(id)
@@ -199,5 +214,6 @@ impl Main {
             .cursor_pointer()
             .child(img(icon).size(px(48.)))
             .child(div().child(name.to_string()))
+            .on_click(cx.listener(move |this, _, _, cx| this.launch(id, cx)))
     }
 }

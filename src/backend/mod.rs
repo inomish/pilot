@@ -6,6 +6,7 @@ use freedesktop_icons::lookup;
 pub struct DesktopEntry {
     pub name: String,
     pub icon: PathBuf,
+    pub exec: Vec<String>,
 }
 
 pub fn get_desktop_entries() -> Vec<DesktopEntry> {
@@ -30,6 +31,7 @@ pub fn get_desktop_entries() -> Vec<DesktopEntry> {
             Some(DesktopEntry {
                 name: entry.name(&locales)?.into_owned(),
                 icon,
+                exec: entry.parse_exec().ok()?,
             })
         })
         .collect()
