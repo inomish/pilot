@@ -16,12 +16,12 @@ pub fn get_desktop_entries() -> Vec<DesktopEntry> {
         .filter(|entry| !entry.no_display())
         .filter_map(|entry| {
             let icon = lookup(entry.icon().unwrap_or_default())
-                .with_size(32)
+                .with_size(64)
                 .find()
                 .or_else(|| {
                     lookup("application-x-executable")
                         .with_theme("Adwaita")
-                        .with_size(32)
+                        .with_size(64)
                         .find()
                 })
                 .or_else(|| lookup("pilot-fallback").with_size(32).find())

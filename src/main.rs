@@ -32,7 +32,7 @@ fn main() {
                 kind: WindowKind::LayerShell(LayerShellOptions {
                     namespace: "gpui".to_string(),
                     anchor: Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT,
-                    keyboard_interactivity: KeyboardInteractivity::OnDemand,
+                    keyboard_interactivity: KeyboardInteractivity::Exclusive,
                     ..Default::default()
                 }),
                 ..Default::default()

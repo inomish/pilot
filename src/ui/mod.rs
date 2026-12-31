@@ -164,6 +164,7 @@ impl Main {
                     .enumerate()
                     .map(|(i, entry)| {
                         self.application_tile(
+                            i,
                             &entry.name,
                             entry.icon.clone(),
                             i == self.selected_item_id,
@@ -172,13 +173,30 @@ impl Main {
             )
     }
 
-    fn application_tile(&self, name: &str, icon: PathBuf, selected: bool) -> impl IntoElement {
+    fn application_tile(
+        &self,
+        id: usize,
+        name: &str,
+        icon: PathBuf,
+        selected: bool,
+    ) -> impl IntoElement {
         div()
+            .id(id)
             .flex()
             .items_center()
             .mx(px(12.))
             .my(px(8.))
-            .when(selected, |this| this.bg(self.theme.selected_bg))
+            .p(px(5.))
+            .pl(px(2.))
+            .gap(px(12.))
+            .rounded_sm()
+            .when(selected, |this| {
+                this.bg(self.theme.selected_bg)
+                    .border_2()
+                    .border_color(self.theme.selected_border)
+            })
+            .hover(|this| this.bg(self.theme.secondary_bg))
+            .cursor_pointer()
             .child(img(icon).size(px(48.)))
             .child(div().child(name.to_string()))
     }
