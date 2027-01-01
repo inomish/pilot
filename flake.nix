@@ -56,6 +56,9 @@
           shellHook = "${pkgs.lib.getExe pkgs.lefthook} install";
         };
       });
+      packages = forAllSystems (pkgs: {
+        default = pkgs.callPackage ./packaging/nix/package.nix { };
+      });
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
     };
 }
