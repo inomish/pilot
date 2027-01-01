@@ -15,6 +15,9 @@ pre-commit:
     - name: nixfmt
       glob: "**/*.nix"
       run: nixfmt --check {staged_files}
+    - name: nix build
+      glob: ["**/Cargo.{toml,lock}", "**/*.nix"]
+      run: nix build .#
     - name: taplo
       glob: "**/*.toml"
       run: taplo fmt --check {staged_files}
