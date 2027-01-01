@@ -12,6 +12,8 @@ use crate::ui::Main;
 
 fn main() {
     env_logger::init();
+    let refresh = std::thread::spawn(backend::populate_desktop_entries_cache);
+
     application().run(|cx| {
         gpui_kit::init(cx);
         cx.intercept_keystrokes(|ev, _, cx| {
@@ -41,4 +43,7 @@ fn main() {
         )
         .detach_and_log_err(cx);
     });
+
+    // Keep alive to write cache
+    let _ = refresh.join();
 }

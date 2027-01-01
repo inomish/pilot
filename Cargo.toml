@@ -4,12 +4,17 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.106"
+dirs = "7.0.0"
 env_logger = "0.11.13"
 freedesktop-desktop-entry = "0.8.4"
 freedesktop-icons = "0.4.0"
 gpui-kit = { version = "1.2", default-features = false, features = [
   "gpui-pre",
 ] }
+log = "0.4.35"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.158"
 
 [profile.release]
 strip = true
