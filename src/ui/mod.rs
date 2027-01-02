@@ -14,7 +14,7 @@ use gpui_kit::{
     px, relative,
 };
 
-use crate::backend::{DesktopEntry, get_desktop_entries};
+use crate::backend::{DesktopEntry, History, append_history, get_desktop_entries, get_history};
 use crate::ui::theme::Theme;
 
 pub struct Main {
@@ -26,6 +26,7 @@ pub struct Main {
     scroll_handle: ScrollHandle,
 
     desktop_entries: Vec<DesktopEntry>,
+    history: History,
 
     _subscriptions: Vec<Subscription>,
 }
@@ -91,6 +92,9 @@ impl Main {
             }),
             Self::handle_keybinds(cx),
         ];
+
+        let history = get_history();
+
         Self {
             theme,
 
@@ -99,7 +103,8 @@ impl Main {
             selected_item_id: 0,
             scroll_handle: ScrollHandle::new(),
 
-            desktop_entries: get_desktop_entries(),
+            desktop_entries: get_desktop_entries(&history),
+            history,
 
             _subscriptions,
         }
@@ -133,10 +138,17 @@ impl Main {
 
     fn launch(&self, id: usize, cx: &mut Context<Self>) {
         let entries = self.filtered_entries(cx);
-        let Some((program, args)) = entries.get(id).and_then(|entry| entry.exec.split_first())
-        else {
+        let Some(entry) = entries.get(id) else {
             return;
         };
+        let Some((program, args)) = entry.exec.split_first() else {
+            return;
+        };
+
+        if let Err(err) = append_history(&self.history, &entry.id) {
+            log::warn!("failed to save history: {err:#}");
+        }
+
         #[expect(
             clippy::zombie_processes,
             reason = "it's an app launcher, an zombie process is the intended behavior"
