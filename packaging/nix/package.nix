@@ -16,7 +16,7 @@ rustPlatform.buildRustPackage {
   inherit (cargoToml.package) version;
 
   src = ../../.;
-  cargoHash = "sha256-lP6uZQqo9Kyo1qkSO+l4JvDiJ3wpXlMAWlOvzxnZTQE=";
+  cargoHash = "sha256-/t1xTV92hevL2sRNoYkbo/zeUthzhb1WFoMIxmdmS/0=";
 
   nativeBuildInputs = [
     pkgconf

@@ -13,6 +13,7 @@ gpui-kit = { version = "1.2", default-features = false, features = [
   "gpui-pre",
 ] }
 log = "0.4.35"
+nix = { version = "0.32.0", features = ["signal"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.158"
 
