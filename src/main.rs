@@ -17,7 +17,7 @@ use gpui_kit::{
     point, px,
 };
 use nix::{
-    sys::signal::{Signal, kill},
+    sys::signal::{SigSet, Signal, kill},
     unistd::Pid,
 };
 
@@ -27,17 +27,14 @@ fn main() {
     env_logger::init();
 
     let path = temp_dir().join("pilot.lock");
-    if let Ok(pid) = get_running_instance_pid(&path) {
-        match kill(Pid::from_raw(pid), Signal::SIGTERM) {
-            Ok(()) => {
-                if let Err(e) = remove_file(&path) {
-                    eprintln!("could not delete lock file: {e}");
-                }
+    if let Ok(pid) = get_running_instance_pid(&path)
+        && kill(Pid::from_raw(pid), Signal::SIGTERM).is_ok()
+    {
+        return;
+    }
 
-                return;
-            }
-            Err(e) => eprintln!("could not kill {pid}: {e}"),
-        }
+    if let Err(e) = SigSet::from(Signal::SIGTERM).thread_block() {
+        eprintln!("could not block sigterm: {e}");
     }
 
     let refresh = std::thread::spawn(backend::populate_desktop_entries_cache);
@@ -48,12 +45,6 @@ fn main() {
 
     application().run(|cx| {
         gpui_kit::init(cx);
-        cx.intercept_keystrokes(|ev, _, cx| {
-            if ev.keystroke.key == "escape" {
-                cx.quit();
-            }
-        })
-        .detach();
         cx.open_window(
             WindowOptions {
                 titlebar: None,

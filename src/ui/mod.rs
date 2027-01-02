@@ -1,10 +1,11 @@
 mod theme;
 
-use std::{path::PathBuf, process::Command};
+use std::{path::PathBuf, process::Command, time::Duration};
 
 use gpui_kit::{
-    App, AppContext, Context, Entity, InteractiveElement, IntoElement, KeystrokeEvent,
-    ParentElement, Render, ScrollHandle, StatefulInteractiveElement, Styled, Subscription, Window,
+    AnimationExt, App, AppContext, Context, Entity, InteractiveElement, IntoElement,
+    KeystrokeEvent, ParentElement, Render, ScrollHandle, SpringAnimation, SpringConfig,
+    StatefulInteractiveElement, Styled, Subscription, TaskExt, Window,
     base::{
         Input,
         input::{InputEditorStyle, InputEvent, InputState},
@@ -13,6 +14,7 @@ use gpui_kit::{
     prelude::FluentBuilder,
     px, relative,
 };
+use nix::sys::signal::{SigSet, Signal};
 
 use crate::backend::{DesktopEntry, History, append_history, get_desktop_entries, get_history};
 use crate::ui::theme::Theme;
@@ -27,6 +29,8 @@ pub struct Main {
 
     desktop_entries: Vec<DesktopEntry>,
     history: History,
+
+    open: bool,
 
     _subscriptions: Vec<Subscription>,
 }
@@ -47,7 +51,15 @@ impl Render for Main {
                     .text_color(self.theme.text)
                     .bg(self.theme.background)
                     .rounded_lg()
-                    .on_mouse_down_out(|_, _, cx| cx.quit())
+                    .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close(cx)))
+                    .with_spring(
+                        "launcher",
+                        SpringAnimation::new(SpringConfig::new(625., 50., 1.)).to(self.open),
+                        |el, phase| {
+                            el.opacity(phase.interpolate(0., 1.))
+                                .top(phase.interpolate(px(12.), px(0.)))
+                        },
+                    )
                     .child(self.input_field())
                     .child(self.applications(cx)),
             )
@@ -93,6 +105,19 @@ impl Main {
             Self::handle_keybinds(cx),
         ];
 
+        cx.on_next_frame(window, |this, _, cx| {
+            this.open = true;
+            cx.notify();
+        });
+
+        let sigterm = cx.background_spawn(async { SigSet::from(Signal::SIGTERM).wait() });
+
+        cx.spawn(async move |this, cx| {
+            sigterm.await?;
+            this.update(cx, |this, cx| this.close(cx))
+        })
+        .detach_and_log_err(cx);
+
         let history = get_history();
 
         Self {
@@ -105,6 +130,8 @@ impl Main {
 
             desktop_entries: get_desktop_entries(&history),
             history,
+
+            open: false,
 
             _subscriptions,
         }
@@ -129,6 +156,7 @@ impl Main {
                         cx.notify();
                     }
                 }
+                (_, "escape") => this.close(cx),
                 (_, "enter") => this.launch(this.selected_item_id, cx),
                 _ => {}
             }
@@ -136,7 +164,23 @@ impl Main {
         cx.intercept_keystrokes(listener)
     }
 
-    fn launch(&self, id: usize, cx: &mut Context<Self>) {
+    fn close(&mut self, cx: &mut Context<Self>) {
+        self.open = false;
+        cx.notify();
+        cx.spawn(async move |_, cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(250))
+                .await;
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    }
+
+    fn launch(&mut self, id: usize, cx: &mut Context<Self>) {
+        if !self.open {
+            return;
+        }
+
         let entries = self.filtered_entries(cx);
         let Some(entry) = entries.get(id) else {
             return;
@@ -149,12 +193,16 @@ impl Main {
             log::warn!("failed to save history: {err:#}");
         }
 
+        if let Err(err) = SigSet::from(Signal::SIGTERM).thread_unblock() {
+            log::warn!("failed to unblock sigterm: {err}");
+        }
+
         #[expect(
             clippy::zombie_processes,
             reason = "it's an app launcher, an zombie process is the intended behavior"
         )]
         Command::new(program).args(args).spawn().unwrap();
-        cx.quit();
+        self.close(cx);
     }
 
     fn filtered_entries(&self, cx: &App) -> Vec<&DesktopEntry> {
